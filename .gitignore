@@ -1,0 +1,11 @@
+# Swift / build
+.build/
+.swiftpm/
+*.dSYM/
+DerivedData/
+
+# macOS
+.DS_Store
+
+# App bundle générée
+*.app
