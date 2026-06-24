@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 @available(macOS 14.2, *)
 @main

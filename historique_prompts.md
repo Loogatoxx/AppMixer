@@ -39,3 +39,19 @@
 **Objectif :** Rendre l'appli lançable, et mettre en place le workflow GitHub + journalisation demandé par le user.
 
 ---
+
+## 2026-06-24 — #3 — Liste d'applis vide + question sur le skill
+
+**Prompt :** L'appli se lance mais aucune appli n'apparaît (même avec une vidéo YouTube). Et : les futures conversations verront-elles le skill automatiquement, ou faut-il toujours le rappeler ? Que faire pour qu'il s'applique automatiquement ?
+
+**Réponse (résumé) :** Diagnostic : Core Audio renvoie bien 30 applis (vérifié via logs), donc la couche données est OK. Le vrai bug est l'affichage — dans une fenêtre `MenuBarExtra`, une `ScrollView` n'a pas de hauteur intrinsèque et s'effondre à 0 px → lignes invisibles. Corrigé avec une hauteur calculée. Côté skill : il est dans le bon dossier ; il n'était pas chargé ici car créé (01:47) après le début de la session (~01:34). Les futures conversations le verront automatiquement ; pour fiabiliser le *déclenchement*, sa `description` a été rendue explicite.
+
+**Modifications :**
+- `ContentView.swift` : hauteur calculée sur la `ScrollView` (`min(count*58+12, 460)`) pour qu'elle ne s'effondre plus.
+- `AudioProcess.swift` : filtre durci (`bundleID` non vide), logs de debug ajoutés puis retirés.
+- `AppMixerApp.swift` : AppDelegate de diagnostic ajouté puis retiré.
+- Skill `structure-projet-base` : `description` réécrite pour un déclenchement automatique fiable.
+
+**Objectif :** Afficher réellement la liste des applis dans le mélangeur, et clarifier/fiabiliser le chargement automatique du skill pour les prochaines sessions.
+
+---

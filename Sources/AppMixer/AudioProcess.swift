@@ -27,7 +27,7 @@ enum AudioProcessMonitor {
             return []
         }
 
-        return ids.compactMap { objID -> AudioProcess? in
+        let mapped = ids.compactMap { objID -> AudioProcess? in
             let pid: pid_t = (try? objID.read(kAudioProcessPropertyPID, default: pid_t(-1))) ?? -1
             guard pid > 0 else { return nil }
             let bundleID = objID.readString(kAudioProcessPropertyBundleID)
@@ -42,11 +42,13 @@ enum AudioProcessMonitor {
         }
         // On garde uniquement les vraies applis (avec un bundle id ou un nom lisible),
         // triées avec celles qui jouent du son en premier.
-        .filter { $0.bundleID != nil || NSRunningApplication(processIdentifier: $0.pid)?.localizedName != nil }
-        .sorted { lhs, rhs in
-            if lhs.isPlayingOutput != rhs.isPlayingOutput { return lhs.isPlayingOutput }
-            return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-        }
+        let filtered = mapped
+            .filter { ($0.bundleID?.isEmpty == false) || NSRunningApplication(processIdentifier: $0.pid)?.localizedName != nil }
+            .sorted { lhs, rhs in
+                if lhs.isPlayingOutput != rhs.isPlayingOutput { return lhs.isPlayingOutput }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+        return filtered
     }
 
     private static func displayName(pid: pid_t, bundleID: String?) -> String {

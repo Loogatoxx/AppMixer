@@ -20,7 +20,10 @@ struct ContentView: View {
                     }
                     .padding(.vertical, 6)
                 }
-                .frame(maxHeight: 420)
+                // Une ScrollView n'a pas de hauteur intrinsèque : dans une fenêtre
+                // MenuBarExtra (auto-dimensionnée) il faut lui en imposer une, sinon
+                // elle s'effondre à 0 et les lignes deviennent invisibles.
+                .frame(height: min(CGFloat(model.channels.count) * 58 + 12, 460))
             }
             Divider()
             footer
