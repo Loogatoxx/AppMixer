@@ -8,14 +8,16 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            if model.channels.isEmpty {
+            if model.visibleChannels.isEmpty {
                 emptyState
             } else {
                 ScrollView {
                     VStack(spacing: 4) {
                         ForEach($model.channels) { $channel in
-                            ChannelRow(channel: $channel, model: model)
-                            Divider().opacity(0.4)
+                            if !model.showOnlyActive || channel.process.isPlayingOutput || channel.controlled {
+                                ChannelRow(channel: $channel, model: model)
+                                Divider().opacity(0.4)
+                            }
                         }
                     }
                     .padding(.vertical, 6)
@@ -23,7 +25,7 @@ struct ContentView: View {
                 // Une ScrollView n'a pas de hauteur intrinsèque : dans une fenêtre
                 // MenuBarExtra (auto-dimensionnée) il faut lui en imposer une, sinon
                 // elle s'effondre à 0 et les lignes deviennent invisibles.
-                .frame(height: min(CGFloat(model.channels.count) * 58 + 12, 460))
+                .frame(height: min(CGFloat(model.visibleChannels.count) * 60 + 12, 460))
             }
             Divider()
             footer
@@ -32,11 +34,29 @@ struct ContentView: View {
     }
 
     private var header: some View {
-        HStack {
+        HStack(spacing: 10) {
             Image(systemName: "slider.vertical.3")
                 .foregroundStyle(.tint)
             Text("AppMixer").font(.headline)
             Spacer()
+            Button {
+                model.showOnlyActive.toggle()
+            } label: {
+                Image(systemName: model.showOnlyActive ? "waveform.circle.fill" : "waveform.circle")
+                    .foregroundStyle(model.showOnlyActive ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            }
+            .buttonStyle(.borderless)
+            .help(model.showOnlyActive ? "Afficher toutes les applis" : "N'afficher que les applis qui jouent du son")
+
+            Button {
+                model.resetAll()
+            } label: {
+                Image(systemName: "arrow.counterclockwise")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("Réinitialiser tous les volumes à 100 %")
+
             Circle()
                 .fill(model.engineActive ? Color.green : Color.secondary.opacity(0.4))
                 .frame(width: 8, height: 8)
@@ -126,13 +146,14 @@ struct ChannelRow: View {
                     Slider(value: Binding(
                         get: { channel.volume },
                         set: { model.setVolume($0, for: channel.id) }),
-                        in: 0...1)
+                        in: 0...MixerViewModel.maxVolume)
+                        .tint(channel.volume > 1.0 ? .orange : nil)
                         .disabled(!channel.controlled || channel.muted)
 
-                    Text("\(Int(channel.volume * 100))")
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, alignment: .trailing)
+                    Text("\(Int(channel.volume * 100))%")
+                        .font(.system(size: 10, weight: channel.volume > 1.0 ? .bold : .regular, design: .monospaced))
+                        .foregroundStyle(channel.volume > 1.0 ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                        .frame(width: 40, alignment: .trailing)
                 }
                 .opacity(channel.controlled ? 1 : 0.45)
 

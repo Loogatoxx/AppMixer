@@ -215,6 +215,15 @@ final class ProcessTapEngine: @unchecked Sendable {
                 s += 1
             }
         }
+
+        // 3) écrêtage de sécurité : le boost (>100 %) peut faire dépasser ±1.0,
+        //    on borne pour éviter une saturation numérique désagréable.
+        var s = 0
+        while s < outCount {
+            let v = outFloats[s]
+            if v > 1.0 { outFloats[s] = 1.0 } else if v < -1.0 { outFloats[s] = -1.0 }
+            s += 1
+        }
     }
 }
 

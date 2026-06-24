@@ -21,6 +21,11 @@ final class MixerViewModel: ObservableObject {
     @Published var engineActive: Bool = false
     /// Niveau capté par appli (0...1), pour le VU-mètre.
     @Published var levels: [AudioObjectID: Float] = [:]
+    /// N'afficher que les applis qui émettent du son (ou qu'on contrôle).
+    @Published var showOnlyActive: Bool = false
+
+    /// Volume maximum (2.0 = boost 200%).
+    static let maxVolume: Double = 2.0
 
     private let engine = ProcessTapEngine()
     private var refreshTimer: Timer?
@@ -92,6 +97,23 @@ final class MixerViewModel: ObservableObject {
     func selectOutput(_ device: OutputDevice) {
         selectedOutput = device
         applyEngine()
+    }
+
+    /// Remet tous les volumes à 100 % et désactive tous les mutes.
+    func resetAll() {
+        for i in channels.indices {
+            channels[i].volume = 1.0
+            channels[i].muted = false
+            if channels[i].controlled {
+                engine.setGain(1.0, muted: false, for: channels[i].id)
+            }
+        }
+    }
+
+    /// Applis affichées selon le filtre "actives seulement".
+    var visibleChannels: [MixerChannelState] {
+        guard showOnlyActive else { return channels }
+        return channels.filter { $0.process.isPlayingOutput || $0.controlled }
     }
 
     /// Reconstruit le moteur de tap à partir des applis contrôlées.

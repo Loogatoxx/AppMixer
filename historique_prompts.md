@@ -70,3 +70,20 @@
 **Objectif :** Empêcher qu'activer une appli ne coupe définitivement son son, et donner un moyen visuel de diagnostiquer la capture (notamment pour FaceTime/avconferenced).
 
 ---
+
+## 2026-06-24 — #5 — Boost 200 %, filtre applis actives, reset, install + repo public
+
+**Prompt :** Ajouter un boost de son jusqu'à 200 % ; supprimer l'ancienne appli AppMixer (dans /Applications) et la remplacer par la nôtre ; ajouter un toggle pour n'afficher que les applis qui émettent du son ; un bouton de reset de tous les sons ; passer le repo en public. + confirmation sur le déclenchement auto du skill.
+
+**Réponse (résumé) :** Toutes les features ajoutées. Ancienne appli (datée du 19 juin, même bundle id) repérée dans /Applications, supprimée et remplacée par notre build signé. Repo passé en public. Confirmation : dans une NOUVELLE conversation (démarrée après l'enregistrement du skill), il sera chargé automatiquement et se déclenchera quand un projet de code commence — pas besoin de le rappeler.
+
+**Modifications :**
+- `MixerViewModel.swift` : `maxVolume = 2.0`, `showOnlyActive`, `resetAll()`, `visibleChannels`.
+- `ContentView.swift` : slider 0–200 % (teinte orange + gras > 100 %), boutons filtre et reset dans l'en-tête, filtrage des lignes affichées.
+- `ProcessTapEngine.swift` : écrêtage de sécurité ±1.0 après mixage (évite la saturation en boost).
+- `install.sh` (build + installe dans /Applications), `README.md` ajoutés.
+- Appli remplacée dans /Applications ; dépôt GitHub passé en public.
+
+**Objectif :** Étendre les capacités (boost, filtrage, reset), simplifier l'usage (appli dans /Applications) et ouvrir le projet au public.
+
+---
