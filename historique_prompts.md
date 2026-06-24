@@ -55,3 +55,18 @@
 **Objectif :** Afficher réellement la liste des applis dans le mélangeur, et clarifier/fiabiliser le chargement automatique du skill pour les prochaines sessions.
 
 ---
+
+## 2026-06-24 — #4 — FaceTime coupé au toggle + VU-mètre + sécurité moteur
+
+**Prompt :** Les sliders fonctionnent. Mais quand j'active le toggle d'une appli, le son de l'appel FaceTime est coupé immédiatement, sans même toucher au slider (les appels sont détectés comme "avconferenced"). Aussi : la description du skill n'a pas changé, donne-moi le texte à copier-coller.
+
+**Réponse (résumé) :** Cause : activer le toggle crée le tap qui coupe la sortie d'origine de l'appli ; si notre moteur n'arrive pas à rejouer le son (échec de l'aggregate ou format), l'appli reste muette — et le code laissait le tap actif même en cas d'échec. Corrigé : teardown complet en cas d'erreur (l'appli retrouve son son) + ajout d'un VU-mètre par appli pour voir si le tap capte réellement l'audio. Skill : le fichier est dans un dossier de session (copie probablement non canonique), d'où l'absence de changement visible → texte fourni pour copier-coller dans l'éditeur de skills.
+
+**Modifications :**
+- `ProcessTapEngine.swift` : `rebuild()` fait un teardown complet si l'aggregate/démarrage échoue (plus d'appli laissée muette) ; mesure du niveau crête capté par tap (`inputPeaks`) ; `peakByProcess()`.
+- `MixerViewModel.swift` : `@Published levels` + timer VU-mètre ~12 Hz.
+- `ContentView.swift` : composant `LevelMeter` (barre de niveau) affiché sous le slider des applis contrôlées.
+
+**Objectif :** Empêcher qu'activer une appli ne coupe définitivement son son, et donner un moyen visuel de diagnostiquer la capture (notamment pour FaceTime/avconferenced).
+
+---

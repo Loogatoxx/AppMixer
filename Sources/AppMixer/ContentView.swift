@@ -135,6 +135,12 @@ struct ChannelRow: View {
                         .frame(width: 26, alignment: .trailing)
                 }
                 .opacity(channel.controlled ? 1 : 0.45)
+
+                if channel.controlled {
+                    LevelMeter(level: model.levels[channel.id] ?? 0)
+                        .frame(height: 3)
+                        .padding(.leading, 22).padding(.trailing, 34)
+                }
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 4)
@@ -146,6 +152,23 @@ struct ChannelRow: View {
         } else {
             Image(systemName: "app.dashed").resizable().frame(width: 22, height: 22)
                 .foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// Petit VU-mètre horizontal : montre le niveau audio capté par le tap.
+struct LevelMeter: View {
+    let level: Float   // 0...1
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.secondary.opacity(0.18))
+                Capsule()
+                    .fill(level > 0.85 ? Color.red : Color.green)
+                    .frame(width: geo.size.width * CGFloat(min(max(level, 0), 1)))
+                    .animation(.linear(duration: 0.06), value: level)
+            }
         }
     }
 }

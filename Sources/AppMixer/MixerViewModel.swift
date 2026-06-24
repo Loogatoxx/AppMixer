@@ -19,9 +19,12 @@ final class MixerViewModel: ObservableObject {
     @Published var selectedOutput: OutputDevice?
     @Published var lastError: String?
     @Published var engineActive: Bool = false
+    /// Niveau capté par appli (0...1), pour le VU-mètre.
+    @Published var levels: [AudioObjectID: Float] = [:]
 
     private let engine = ProcessTapEngine()
     private var refreshTimer: Timer?
+    private var meterTimer: Timer?
 
     init() {
         refreshDevices()
@@ -29,6 +32,13 @@ final class MixerViewModel: ObservableObject {
         // Rafraîchit la liste des applis régulièrement (apparition/disparition).
         refreshTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshProcesses() }
+        }
+        // VU-mètre : lit les niveaux captés ~12 fois/s.
+        meterTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.engineActive else { return }
+                self.levels = self.engine.peakByProcess()
+            }
         }
     }
 

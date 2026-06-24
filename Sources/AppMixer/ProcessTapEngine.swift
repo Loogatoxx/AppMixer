@@ -25,15 +25,28 @@ final class ProcessTapEngine: @unchecked Sendable {
 
     /// Tableau de gains effectifs, lu par le thread temps réel. Aligné sur l'ordre des taps.
     private let gains = UnsafeMutablePointer<Float>.allocate(capacity: 64)
+    /// Niveau crête capté par chaque tap (0...1), écrit par le thread temps réel, lu par l'UI.
+    private let inputPeaks = UnsafeMutablePointer<Float>.allocate(capacity: 64)
     private var liveChannelCount: Int32 = 0
 
     init() {
         gains.initialize(repeating: 1.0, count: 64)
+        inputPeaks.initialize(repeating: 0.0, count: 64)
     }
 
     deinit {
         teardown()
         gains.deallocate()
+        inputPeaks.deallocate()
+    }
+
+    /// Niveau crête capté par chaque appli contrôlée (pour le VU-mètre).
+    func peakByProcess() -> [AudioObjectID: Float] {
+        var out: [AudioObjectID: Float] = [:]
+        for (i, ch) in channels.enumerated() where i < 64 {
+            out[ch.process.id] = inputPeaks[i]
+        }
+        return out
     }
 
     // MARK: - API publique
@@ -56,8 +69,15 @@ final class ProcessTapEngine: @unchecked Sendable {
         channels = newChannels
         syncGains()
 
-        try buildAggregate()
-        try start()
+        // Si l'aggregate ou le démarrage échoue, on DOIT tout détruire : sinon les taps
+        // restent actifs et gardent les applis coupées (= ton bug FaceTime muet).
+        do {
+            try buildAggregate()
+            try start()
+        } catch {
+            teardown()   // détruit les taps -> les applis retrouvent leur son normal
+            throw error
+        }
     }
 
     /// Met à jour le gain d'une appli sans tout reconstruire (temps réel safe).
@@ -81,6 +101,7 @@ final class ProcessTapEngine: @unchecked Sendable {
         for ch in channels { AudioHardwareDestroyProcessTap(ch.tapID) }
         channels = []
         liveChannelCount = 0
+        for i in 0..<64 { inputPeaks[i] = 0 }
     }
 
     // MARK: - Construction
@@ -166,13 +187,28 @@ final class ProcessTapEngine: @unchecked Sendable {
         let outFloats = outData.assumingMemoryBound(to: Float.self)
         let outCount = Int(firstOut.mDataByteSize) / MemoryLayout<Float>.size
 
-        // 2) on somme chaque tap (un buffer d'entrée par appli) avec son gain
+        // 2) pour chaque tap (un buffer par appli) : on mesure le niveau capté,
+        //    puis on somme dans la sortie avec le gain.
         let n = Int(liveChannelCount)
         for (i, ib) in inList.enumerated() where i < n {
-            let g = gains[i]
-            guard g != 0, let inData = ib.mData else { continue }
+            guard let inData = ib.mData else { inputPeaks[i] = 0; continue }
             let inFloats = inData.assumingMemoryBound(to: Float.self)
-            let count = min(outCount, Int(ib.mDataByteSize) / MemoryLayout<Float>.size)
+            let inCount = Int(ib.mDataByteSize) / MemoryLayout<Float>.size
+
+            // Niveau crête capté (indépendant du gain : on veut savoir si le son arrive).
+            var peak: Float = 0
+            var k = 0
+            while k < inCount {
+                let a = abs(inFloats[k])
+                if a > peak { peak = a }
+                k += 1
+            }
+            // léger maintien pour que le VU-mètre ne clignote pas
+            inputPeaks[i] = max(peak, inputPeaks[i] * 0.80)
+
+            let g = gains[i]
+            guard g != 0 else { continue }
+            let count = min(outCount, inCount)
             var s = 0
             while s < count {
                 outFloats[s] += inFloats[s] * g
