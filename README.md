@@ -1,46 +1,63 @@
-# AppMixer
+# 🎚️ AppMixer
 
-Un **mélangeur de son par application** pour macOS — règle le volume de chaque appli
-indépendamment (Safari, Spotify, Discord, et même les appels FaceTime), directement
-depuis une petite fenêtre dans la barre de menus, avec des sliders.
+**A per-app volume mixer for macOS.** Set the volume of each app on its own (Safari, Spotify, Discord, even FaceTime calls) from a small menu bar window with sliders.
 
-macOS n'offre pas de volume par application via une API publique. AppMixer le fait
-**sans pilote kernel** grâce aux **process taps** de Core Audio (macOS 14.2+) : pour
-chaque appli contrôlée, on capte son audio via un *tap* (qui coupe sa sortie d'origine),
-puis on le rejoue au volume choisi vers le périphérique de sortie. Un *aggregate device*
-privé et un IOProc temps réel font le mixage.
+![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift&logoColor=white)
+![macOS](https://img.shields.io/badge/macOS-14.2%2B-000000?style=flat-square&logo=apple&logoColor=white)
+![Built with Claude Code](https://img.shields.io/badge/Built%20with-Claude%20Code-D97757?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-1a4d7a?style=flat-square)
 
-## Fonctionnalités
-- 🎚️ Volume par appli, de 0 à **200 %** (mode boost).
-- 🔇 Mute individuel.
-- 📊 VU-mètre par appli (niveau réellement capté).
-- 🎧 Choix du périphérique de sortie.
-- 👁️ Filtre « n'afficher que les applis qui jouent du son ».
-- ↩️ Bouton de réinitialisation de tous les volumes.
+🇫🇷 [Version française](README.fr.md)
 
-## Prérequis
-- macOS 14.2 ou plus récent (testé sur macOS 26).
-- Xcode Command Line Tools (Swift 6+). Xcode complet non requis.
+<!-- DEMO -->
 
-## Construire et installer
+## Why
+
+macOS has no public API for per-app volume. Existing tools either install a kernel driver or route all audio through a virtual device. AppMixer does it **without any driver**, using Core Audio **process taps** (macOS 14.2+):
+
+1. For each controlled app, a *tap* captures its audio and mutes its original output.
+2. A private *aggregate device* and a real-time IOProc mix all the taps.
+3. Each stream is played back to the output device at the volume you chose.
+
+## Features
+
+- 🎚️ Per-app volume from 0 to **200 %** (boost mode)
+- 🔇 Per-app mute
+- 📊 Per-app VU meter, showing the level actually captured
+- 🎧 Output device picker
+- 👁️ "Only show apps that are playing" filter
+- ↩️ One-click reset of every volume
+
+## Requirements
+
+- macOS 14.2 or later (tested on macOS 26)
+- Xcode Command Line Tools (Swift 6+). The full Xcode is not required.
+
+## Build & install
+
 ```bash
-./install.sh        # build + installe dans /Applications + lance
-# ou seulement construire le bundle :
-./build.sh release  # produit .build/release/AppMixer.app
+./install.sh        # builds, installs to /Applications and launches
+# or just build the bundle:
+./build.sh release  # outputs .build/release/AppMixer.app
 ```
 
-Au premier contrôle d'une appli, macOS demande l'autorisation de **capture audio** —
-il faut l'accepter (Réglages Système → Confidentialité et sécurité).
+The first time you control an app, macOS asks for **audio capture** permission. Accept it in System Settings → Privacy & Security.
 
 ## Architecture
-| Fichier | Rôle |
-|---|---|
-| `ProcessTapEngine.swift` | Taps + aggregate device + IOProc temps réel (gain, mix, écrêtage, VU-mètre). |
-| `AudioProcess.swift` | Énumération des applis audio du système. |
-| `OutputDevice.swift` | Liste des périphériques de sortie. |
-| `MixerViewModel.swift` | État et logique de l'UI. |
-| `ContentView.swift` | Interface SwiftUI (sliders, mute, VU-mètre). |
-| `AppMixerApp.swift` | App `MenuBarExtra`. |
 
-## Licence
-MIT.
+| File | Role |
+|---|---|
+| `ProcessTapEngine.swift` | Taps, aggregate device and real-time IOProc (gain, mixing, clipping, VU meter) |
+| `AudioProcess.swift` | Lists the apps that produce audio |
+| `OutputDevice.swift` | Lists output devices |
+| `MixerViewModel.swift` | UI state and logic |
+| `ContentView.swift` | SwiftUI interface (sliders, mute, VU meter) |
+| `AppMixerApp.swift` | `MenuBarExtra` app entry point |
+
+## How it was built
+
+I built AppMixer with **Claude Code**, and I use it every day. I set the goal: control FaceTime call volume with sliders, without installing a third-party driver. I turned down the easy route of reusing an existing audio router, which pushed us to build directly on Core Audio process taps. Every request, decision and fix is logged in [`historique_prompts.md`](historique_prompts.md) (in French).
+
+## License
+
+[MIT](LICENSE)
